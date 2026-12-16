@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Delivery times",
+    "source": "mock",
+    "answer": "In this demo, boxes arrive on Sundays, either 8am to 12pm or 2pm to 6pm. A customer's exact window is shown on their order."
+  },
+  {
+    "title": "Delivery areas",
+    "source": "https://woop.co.nz/delivery-areas",
+    "answer": "Delivery covers most of New Zealand, including Auckland, Hamilton, Tauranga, Rotorua, Napier and Hastings, Palmerston North, Wellington and Christchurch. The website has an address checker."
+  },
+  {
+    "title": "Skipping a week",
+    "source": "https://woop.co.nz/faqs",
+    "answer": "You can skip a week, change dinners or pause for a month. Do it by the end of Monday (before midnight) in the week of that delivery."
+  },
+  {
+    "title": "Contract and cancelling",
+    "source": "https://woop.co.nz/faqs",
+    "answer": "There is no contract and no minimum. Cancel by the end of Monday (before midnight) to avoid that week's box."
+  },
+  {
+    "title": "Returning packaging",
+    "source": "https://woop.co.nz/sustainability",
+    "answer": "With the Back to Base programme, rinse, clean and dry the packaging, put it back in the box, and hand it to the driver at your next delivery. It then goes to recycling partners."
+  }
+]

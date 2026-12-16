@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Woop Demo</title>
+<style>
+:root{--ink:#20302a;--mute:#5f6f68;--line:#dde4df;--bg:#f3f6f3;--brand:#1f6b4c;--soft:#e4f0e9;--warn:#8a4b08;--warnbg:#fdf1df}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;gap:14px;align-items:center;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}header p{margin:0;color:var(--mute);font-size:13px;flex:1}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;padding:18px 22px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:0}
+#chat{display:flex;flex-direction:column}#who{padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:9px 13px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:var(--soft);align-self:flex-start}.me{background:var(--brand);color:#fff;align-self:flex-end}.team{background:var(--warnbg);align-self:flex-start}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--brand)}button:disabled{opacity:.5;cursor:default}button.go{background:var(--brand);border-color:var(--brand);color:#fff}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#side{overflow:auto;padding:4px 18px 18px}h2{font-size:14px;margin:16px 0 8px}
+.row{border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px;font-size:13px}.row.wait{background:var(--warnbg);border-color:#efd5ab}
+.top{display:flex;justify-content:space-between;gap:8px;font-weight:600}.dim{color:var(--mute)}.act{display:flex;gap:8px;margin-top:8px}
+.st{font-weight:600;color:var(--brand)}.st.skipped,.st.cancelled{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:5px 8px 5px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}td:first-child{color:var(--mute)}td:nth-child(-n+2){white-space:nowrap}
+@media(max-width:800px){body{height:auto}main{grid-template-columns:minmax(0,1fr);padding:12px}#chat{height:75vh}header{flex-wrap:wrap}}
+</style></head><body>
+<header><h1>Woop Demo</h1><p>Interview prototype with mock data. Not affiliated with Woop. <span id="model"></span></p><button id="new">New chat</button><button id="reset">Reset data</button></header>
+<main>
+<section id="chat" aria-label="Customer chat"><div id="who">Customer: not verified</div><div id="log" aria-live="polite"></div><div id="chips"></div>
+<form id="f"><input id="t" aria-label="Message" placeholder="Type a message" autocomplete="off" maxlength="1000"><button class="go" id="send">Send</button></form></section>
+<section id="side" aria-label="Staff view"><h2>Waiting for staff approval</h2><div id="appr"></div><h2>Orders in the mock system</h2><div id="orders"></div><h2>Audit log</h2><table><tbody id="audit"></tbody></table></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let sid=crypto.randomUUID(),busy=false;
+const CHIPS=[["1. Track order","Hi, where is my order today? My email is emma@example.com and my postcode is 1021."],["2. Skip a week","I'm away next week, can you skip that delivery?"],["3. Cancel order","Please cancel my last scheduled order."],["Packaging","How do I return the packaging?"],["Unknown question","Does the satay sauce contain peanuts?"]];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function say(cls,text){const m=el("div","m "+cls,text);$("log").append(m);$("log").scrollTop=1e9;return m}
+async function api(path,body={}){const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session:sid,...body})});if(!r.ok)throw Error(r.status);return r.json()}
+function draw(s){
+ $("model").textContent="Model: "+s.model+" on Groq.";$("who").textContent="Customer: "+(s.customer?s.customer+" (verified)":"not verified");
+ $("appr").replaceChildren(...(s.approvals.length?s.approvals.map(r=>{const d=el("div","row wait");d.append(el("div","top",`#${r.id} Cancel order ${r.order_id}`),el("div","dim",`${r.name}, confirmed by customer`));
+  const a=el("div","act"),y=el("button","go","Approve"),n=el("button","","Reject");y.onclick=()=>review(r.id,true,[y,n]);n.onclick=()=>review(r.id,false,[y,n]);a.append(y,n);d.append(a);return d}):[el("div","dim","Nothing waiting.")]));
+ $("orders").replaceChildren(...(s.orders.length?s.orders.map(o=>{const d=el("div","row"),t=el("div","top");t.append(el("span","",`${o.order_id}, ${o.delivery}`),el("span","st "+o.status,o.status.replaceAll("_"," ")));d.append(t,el("div","dim",`${o.box}, ${o.window}`),el("div","dim",o.address));return d}):[el("div","dim","Shown after the customer is verified.")]));
+ $("audit").replaceChildren(...s.audit.map(a=>{const r=el("tr");r.append(el("td","",a.at),el("td","",a.actor),el("td","",a.action.replaceAll("_"," ")+(a.detail?": "+a.detail:"")));return r}));
+ s.notices.forEach(n=>say("team",n));
+ const b=s.awaiting?[["Yes","yes"],["No","no"]]:CHIPS;
+ $("chips").replaceChildren(...b.map(([l,m])=>{const c=el("button",m==="yes"?"go":"",l);c.type="button";c.onclick=()=>send(m);return c}))}
+async function send(text){if(busy||!text.trim())return;busy=true;$("send").disabled=true;say("me",text);const w=say("bot","Typing…");
+ try{const s=await api("chat",{message:text});w.textContent=s.reply;draw(s)}catch{w.textContent="Could not reach the demo server."}
+ busy=false;$("send").disabled=false;$("log").scrollTop=1e9;$("t").focus()}
+async function review(id,approve,btns){btns.forEach(b=>b.disabled=true);const s=await api("review",{id,approve});if(s.error)alert(s.error);draw(s)}
+async function fresh(){if(busy)return;sid=crypto.randomUUID();$("log").replaceChildren();say("bot","Kia ora! I can help with your orders, deliveries and general questions. What do you need?");draw(await api("state"))}
+$("f").onsubmit=e=>{e.preventDefault();if(busy)return;const t=$("t").value;$("t").value="";send(t)};
+$("new").onclick=fresh;$("reset").onclick=async()=>{if(busy)return;await api("reset");fresh()};fresh();
+</script></body></html>
