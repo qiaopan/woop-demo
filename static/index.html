@@ -50,5 +50,7 @@ async function send(text){if(busy||!text.trim())return;busy=true;$("send").disab
 async function review(id,approve,btns){btns.forEach(b=>b.disabled=true);const s=await api("review",{id,approve});if(s.error)alert(s.error);draw(s)}
 async function fresh(){if(busy)return;sid=crypto.randomUUID();$("log").replaceChildren();say("bot","Kia ora! I can help with your orders, deliveries and general questions. What do you need?");draw(await api("state"))}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;const t=$("t").value;$("t").value="";send(t)};
-$("new").onclick=fresh;$("reset").onclick=async()=>{if(busy)return;await api("reset");fresh()};fresh();
+$("new").onclick=fresh;$("reset").onclick=async()=>{if(busy)return;await api("reset");fresh()};
+// Every page load starts from clean mock data, so an earlier run never leaks into a demo.
+api("reset").then(fresh);
 </script></body></html>

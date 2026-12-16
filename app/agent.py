@@ -5,7 +5,7 @@ import re
 import time
 from pathlib import Path
 
-from .store import OrderLocked, RequestError, nice_date
+from .store import AlreadyDone, OrderLocked, RequestError, nice_date
 
 KB = json.loads((Path(__file__).parent.parent / "data" / "faq.json").read_text())
 ARTICLES = "\n".join(f"- {a['title']}: {a['answer']}" for a in KB)
@@ -216,6 +216,9 @@ class Agent:
                         result = {"error": "One change at a time."}
                     else:
                         result = self.use_tool(session, call.function.name, args)
+                except AlreadyDone as e:
+                    self.store.log("system", "blocked", str(e))
+                    result = {"say": str(e)}
                 except OrderLocked as e:
                     self.store.log("system", "blocked", str(e))
                     ticket = self.store.add_ticket(session.customer["id"], f"{call.function.name} after cut-off")

@@ -25,6 +25,10 @@ class RequestError(Exception):
     """A change that the business rules do not allow. The text is safe to show."""
 
 
+class AlreadyDone(RequestError):
+    """The order was skipped or cancelled earlier."""
+
+
 class OrderLocked(RequestError):
     """The order is real but past its cut-off, so a person has to look at it."""
 
@@ -113,6 +117,9 @@ class Store:
         order = next((o for o in self.orders_for(customer_id) if o["order_id"] == order_id), None)
         if not order:  # same message whether it is missing or someone else's
             raise RequestError(f"I can't find order {order_id} on your account.")
+        if order["status"] in ("skipped", "cancelled"):
+            raise AlreadyDone(f"Order {order_id} ({order['delivery']}) is already {order['status']}, "
+                              "so there is nothing more to change.")
         if not order["can_change"]:
             raise OrderLocked(
                 f"Order {order_id} ({order['delivery']}) can't be changed online: it is "

@@ -118,6 +118,13 @@ class Rules(unittest.TestCase):
         self.assertIn("ticket T1", out)
         self.assertEqual(self.status("W1001"), "out_for_delivery")
 
+    def test_second_skip_says_already_skipped(self):
+        a = self.agent(change("skip_week", "W1002"), change("skip_week", "W1002"))
+        a.reply(self.s, "skip next week")
+        a.reply(self.s, "yes")
+        self.assertIn("already skipped", a.reply(self.s, "skip next week"))
+        self.assertEqual(self.store.rows("SELECT * FROM tickets"), [])
+
     def test_monday_midnight_cutoff(self):
         # W1002 is delivered on Sunday 27 December, so changes close on Monday 21 December
         self.store.today = lambda: date(2026, 12, 21)

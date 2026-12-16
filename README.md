@@ -73,4 +73,4 @@ The model understands language. Code decides what is allowed:
 - The staff view has no sign-in, and email plus postcode is light verification. Both would need to be stronger in a real system.
 - Five help articles fit in the prompt. A larger set would need retrieval.
 - The false claim check matches phrases, so it can miss unusual wording. The order data is still safe because the model cannot change it.
-- Data resets when the server restarts.
+- Data resets when the page is refreshed or the server restarts.
