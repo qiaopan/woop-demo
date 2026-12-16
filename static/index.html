@@ -36,7 +36,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function say(cls,text){const m=el("div","m "+cls,text);$("log").append(m);$("log").scrollTop=1e9;return m}
 async function api(path,body={}){const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session:sid,...body})});if(!r.ok)throw Error(r.status);return r.json()}
 function draw(s){
- $("model").textContent="Model: "+s.model+" on Groq.";$("who").textContent="Customer: "+(s.customer?s.customer+" (verified)":"not verified");
+ $("model").textContent="Model: "+s.model+".";$("who").textContent="Customer: "+(s.customer?s.customer+" (verified)":"not verified");
  $("appr").replaceChildren(...(s.approvals.length?s.approvals.map(r=>{const d=el("div","row wait");d.append(el("div","top",`#${r.id} Cancel order ${r.order_id}`),el("div","dim",`${r.name}, confirmed by customer`));
   const a=el("div","act"),y=el("button","go","Approve"),n=el("button","","Reject");y.onclick=()=>review(r.id,true,[y,n]);n.onclick=()=>review(r.id,false,[y,n]);a.append(y,n);d.append(a);return d}):[el("div","dim","Nothing waiting.")]));
  $("orders").replaceChildren(...(s.orders.length?s.orders.map(o=>{const d=el("div","row"),t=el("div","top");t.append(el("span","",`${o.order_id}, ${o.delivery}`),el("span","st "+o.status,o.status.replaceAll("_"," ")));d.append(t,el("div","dim",`${o.box}, ${o.window}`),el("div","dim",o.address));return d}):[el("div","dim","Shown after the customer is verified.")]));

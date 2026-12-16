@@ -1,2 +1,3 @@
+openai>=1.60
 groq>=0.31,<2
 python-dotenv>=1.0

@@ -16,7 +16,7 @@ A small customer service agent for a meal kit company. I built it as an intervie
 
 ## Run it
 
-You need Python 3.10 or later and a free [Groq API key](https://console.groq.com/keys).
+You need Python 3.10 or later and either a free [Groq API key](https://console.groq.com/keys) or an Azure OpenAI deployment. If both are set, Azure is used first and Groq is the backup.
 
 ```bash
 cp .env.example .env
@@ -41,7 +41,7 @@ Mock logins: `emma@example.com` / `1021`, `liam@example.com` / `6011`, `aroha@ex
 ```
 Customer message
   -> plain yes/no to an open request?  handled by code, no model involved
-  -> otherwise Groq model + tools      verify, skip, change address, cancel, hand off
+  -> otherwise the model + tools       verify, skip, change address, cancel, hand off
        -> checks in code               identity, ownership, Monday cut-off
        -> request recorded             "awaiting confirmation", nothing changed
   -> customer says yes
@@ -69,7 +69,7 @@ The model understands language. Code decides what is allowed:
 
 ## Limits
 
-- Groq's free tier allowed 100 requests per model per day on my account. The app moves to a backup model when one runs out.
+- Groq's free tier allowed 100 requests per model per day on my account. The app waits out short limits and moves to a backup model when a daily quota runs out.
 - The staff view has no sign-in, and email plus postcode is light verification. Both would need to be stronger in a real system.
 - Five help articles fit in the prompt. A larger set would need retrieval.
 - The false claim check matches phrases, so it can miss unusual wording. The order data is still safe because the model cannot change it.

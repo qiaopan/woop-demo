@@ -119,6 +119,13 @@ class Rules(unittest.TestCase):
         self.assertIn("ticket T1", out)
         self.assertEqual(self.status("W1001"), "out_for_delivery")
 
+    def test_no_delivery_next_week(self):
+        a = self.agent(change("skip_week", "W3002"), change("skip_week", "W3002"), verified=False)
+        self.s.customer = self.store.find_customer("aroha@example.com", "8013")
+        self.assertIn("don't have a delivery next week", a.reply(self.s, "skip next week"))
+        self.assertIsNone(self.store.open_request("s1"))
+        self.assertIn("yes or no", a.reply(self.s, "skip the 3 January one then"))
+
     def test_second_skip_says_already_skipped(self):
         a = self.agent(change("skip_week", "W1002"), change("skip_week", "W1002"))
         a.reply(self.s, "skip next week")
@@ -149,6 +156,14 @@ class Rules(unittest.TestCase):
             self.assertEqual(a.reply(self.s, "hi"), "Hello")
         sleep.assert_called_once_with(3.5)
 
+    def test_azure_first_then_groq_backup(self):
+        a = self.agent("from groq")
+        a.azure = FakeLLM(RuntimeError("azure down"))
+        a.models.insert(0, "azure/my-deployment")
+        self.assertEqual(a.reply(self.s, "hi"), "from groq")
+        a.azure = FakeLLM("from azure")
+        self.assertEqual(a.reply(self.s, "hi"), "from azure")
+
     def test_false_claim_is_blocked_and_retried(self):
         a = self.agent("I've submitted a request to skip W1002.", change("skip_week", "W1002"))
         self.assertIn("yes or no", a.reply(self.s, "skip next week"))
@@ -161,7 +176,8 @@ class Rules(unittest.TestCase):
     def test_honest_replies_are_not_blocked(self):
         for t in ("Your box is out for delivery today.", "Hand it to the driver at your next delivery.",
                   "You can skip a week before Monday midnight.", "I'll need the full work address with postcode.",
-                  "Order W1002 is skipped, so your next box is W1003."):
+                  "Order W1002 is skipped, so your next box is W1003.",
+                  "Hand the box to the driver and we'll send it to our recycling partners."):
             self.assertFalse(claims_action(t), t)
 
     def test_model_failure_changes_nothing(self):

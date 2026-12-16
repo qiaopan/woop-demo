@@ -18,6 +18,12 @@ sessions, notices = {}, {}
 lock = threading.Lock()
 
 
+def model_name():
+    if agent.azure:
+        return (os.getenv("AZURE_OPENAI_MODEL_NAME") or os.environ["AZURE_OPENAI_DEPLOYMENT"]) + " on Azure"
+    return agent.models[0] + " on Groq"
+
+
 def state(sid):
     s = sessions.get(sid)
     return {
@@ -28,7 +34,7 @@ def state(sid):
         "awaiting": bool(store.open_request(sid)),
         "audit": store.rows("SELECT * FROM audit ORDER BY id DESC LIMIT 60"),
         "notices": notices.pop(sid, []),
-        "model": agent.models[0],
+        "model": model_name(),
     }
 
 
@@ -86,5 +92,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT") or 8010)
-    print(f"Woop Demo running at http://localhost:{port}  (model: {agent.models[0]})")
+    print(f"Woop Demo running at http://localhost:{port}  ({model_name()})")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
