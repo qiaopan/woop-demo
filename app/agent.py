@@ -10,6 +10,7 @@ from .store import AlreadyDone, OrderLocked, RequestError, nice_date
 KB = json.loads((Path(__file__).parent.parent / "data" / "faq.json").read_text())
 ARTICLES = "\n".join(f"- {a['title']}: {a['answer']}" for a in KB)
 MAX_STEPS = 6
+MAX_WAIT = 20  # seconds
 MAX_ATTEMPTS = 3
 HISTORY = 12
 
@@ -20,7 +21,7 @@ Rules:
 - {access}
 - Order facts come only from the order data above. Never guess order details, dates, policies, ingredients or allergens.
 - Answer general questions only from the help articles below. If they do not contain the answer, call handoff_to_human instead of guessing. If they do, answer and do not hand off.
-- To skip a week, change an address or cancel an order, call skip_week, change_address or cancel_order. These only submit a request and the system asks the customer to confirm, so call the tool straight away instead of asking for confirmation yourself. Never say a change is done. Call it even if the order looks too late to change: the system checks and opens a ticket for staff.
+- To skip a week, change an address or cancel an order, call skip_week, change_address or cancel_order. These only submit a request and the system asks the customer to confirm, so call the tool straight away instead of asking for confirmation yourself. Never say a change is done or submitted: writing that does nothing, only the tool call does. So reply to a change request with the tool call and no text. Call it even if the order looks too late to change: the system checks and opens a ticket for staff.
 - Act on the latest message. If it asks for something different from earlier messages, do what the latest one says: "send it to <address>" is always change_address, never skip_week.
 - If it is unclear which order they mean, look at the orders and ask. Each order has a "when" field such as "next week"; match it exactly.
 - Ending the whole subscription, refunds, complaints, missing or damaged items, allergies and illness: call handoff_to_human.
@@ -110,6 +111,7 @@ class Agent:
         backup = os.getenv("GROQ_BACKUP_MODEL") or "qwen/qwen3.8-27b"
         last = os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
         # Each model has its own free quota (100 requests a day), so move on when one runs out.
+        self.resting = {}  # model -> time its daily quota frees up
         self.models = list(dict.fromkeys([first, backup, last]))
 
     @staticmethod
@@ -137,7 +139,10 @@ class Agent:
             if pending and still and still["id"] == pending["id"]:
                 out += (f"\n\nYour {pending['type'].replace('_', ' ')} request for order "
                         f"{pending['order_id']} is still waiting. Reply yes to confirm it or no to drop it.")
-        session.history += [{"role": "user", "content": text}, {"role": "assistant", "content": out}]
+        # System wording is kept as a note, so the model doesn't learn to copy it instead of using tools.
+        said = {"role": "user", "content": f"[System note, already shown to the customer: {out}]"} \
+            if answer or claims_action(out) else {"role": "assistant", "content": out}
+        session.history += [{"role": "user", "content": text}, said]
         session.history = session.history[-HISTORY:]
         return out
 
@@ -164,26 +169,32 @@ class Agent:
 
     def _complete(self, messages, tools):
         error = None
-        for model in self.models + [None] + self.models:
-            if model is None:  # both models failed: wait once if it was only the per-minute limit
-                if getattr(error, "status_code", None) != 429:
-                    break
-                wait = float(error.response.headers.get("retry-after") or 5)
-                if wait > 15:  # daily quota, waiting will not help
-                    break
-                time.sleep(wait)
-                continue
-            for _ in range(2):  # a malformed tool call is worth one retry
-                try:
-                    return self.client.chat.completions.create(
-                        model=model, messages=messages, tools=tools, tool_choice="auto",
-                        temperature=0, max_completion_tokens=900,
-                        **({"reasoning_effort": "low"} if "gpt-oss" in model else {})).choices[0].message
-                except Exception as e:
-                    error = e
-                    if getattr(e, "status_code", None) != 400:
-                        break
-        raise error
+        for last_round in (False, False, True):
+            waits = []
+            for model in self.models:
+                if self.resting.get(model, 0) > time.time():  # daily quota used up, don't ask again yet
+                    continue
+                for _ in range(2):  # a malformed tool call is worth one retry
+                    try:
+                        return self.client.chat.completions.create(
+                            model=model, messages=messages, tools=tools, tool_choice="auto",
+                            temperature=0, max_completion_tokens=900,
+                            **({"reasoning_effort": "low"} if "gpt-oss" in model else {})).choices[0].message
+                    except Exception as e:
+                        error = e
+                        status = getattr(e, "status_code", None)
+                        if status == 429:
+                            wait = float(e.response.headers.get("retry-after") or 5)
+                            if wait > MAX_WAIT:
+                                self.resting[model] = time.time() + wait
+                            else:
+                                waits.append(wait)
+                        if status != 400:
+                            break
+            if last_round or not waits:
+                break
+            time.sleep(min(waits) + 0.5)  # per-minute limit: wait for whichever model is free first
+        raise error or RuntimeError("All models have used their daily quota")
 
     def _run(self, session, text):
         messages = [{"role": "system", "content": ""}] + session.history + [{"role": "user", "content": text}]

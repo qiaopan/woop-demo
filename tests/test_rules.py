@@ -3,6 +3,7 @@ import json
 import unittest
 from datetime import date
 from types import SimpleNamespace as NS
+from unittest.mock import patch
 
 from app.agent import Agent, Session, claims_action, read_answer
 from app.store import RequestError, Store
@@ -137,6 +138,16 @@ class Rules(unittest.TestCase):
             self.assertEqual(read_answer(t), "yes", t)
         for t in ("yes but a different week", "is that ok?", "what does yes do", "yes no", "cancel"):
             self.assertIsNone(read_answer(t), t)
+
+    def test_waits_for_the_soonest_model(self):
+        def limited(seconds):
+            e = RuntimeError("429")
+            e.status_code, e.response = 429, NS(headers={"retry-after": str(seconds)})
+            return e
+        a = self.agent(limited(864), limited(3), limited(864), "Hello")
+        with patch("app.agent.time.sleep") as sleep:
+            self.assertEqual(a.reply(self.s, "hi"), "Hello")
+        sleep.assert_called_once_with(3.5)
 
     def test_false_claim_is_blocked_and_retried(self):
         a = self.agent("I've submitted a request to skip W1002.", change("skip_week", "W1002"))
