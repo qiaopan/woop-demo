@@ -1,18 +1,28 @@
 # Woop Demo
 
-A small customer service agent for a meal kit company. I built it as an interview prototype.
+A small customer service assistant for a meal kit company, with a person in charge of anything risky. I built it as an interview prototype.
 
-**This is a demo.** All customers, orders and tracking details are made up. It is not affiliated with Woop, does not connect to any Woop system, and has not been used in production. A few help articles paraphrase public pages on woop.co.nz; the source of each is listed in `data/faq.json`.
+**This is a demo.** All customers, orders, prices and tickets are made up. It is not affiliated with Woop, does not connect to any Woop system, and has not been used in production. Sending a reply is simulated. A few help articles paraphrase public pages on woop.co.nz; the source of each is in `data/faq.json`.
 
 ## What it does
 
+**Customer chat**
+
 | Request | What happens |
 |---|---|
-| Where is my order? | Verifies email and postcode first, then answers |
-| Skip a week, change an address | Customer confirms, then the order system makes the change |
-| Cancel an order | Customer confirms, then a staff member approves or rejects it |
-| General questions | Answered only from the help articles |
+| Where is my order? | Checks email and postcode first, then answers |
+| Skip a week, change address or menu | Customer confirms, then the order system makes the change |
+| Cancel an order or subscription | Asks why once, suggests one alternative, then customer confirms and staff approve |
+| Discount | The assistant can only ask staff. It cannot give one |
 | Anything it can't answer, such as allergens | Says so and opens a ticket for a person |
+
+**Support inbox**
+
+1. A new ticket comes in.
+2. The app finds the most similar answered tickets.
+3. The model drafts a reply from them and shows which ones it used.
+4. A person edits, approves and sends it.
+5. The approved reply becomes an example for the next similar ticket.
 
 ## Run it
 
@@ -28,49 +38,96 @@ Add your key to `.env`, then:
 ./run.sh
 ```
 
-Open http://localhost:8010. Run the tests, which use no API calls, with:
+Open http://localhost:8010. Mock logins: `emma@example.com` / `1021`, `liam@example.com` / `6011`, `aroha@example.com` / `8013`.
+
+Run the tests, which make no API calls:
 
 ```bash
 .venv/bin/python -m unittest
 ```
 
-Mock logins: `emma@example.com` / `1021`, `liam@example.com` / `6011`, `aroha@example.com` / `8013`.
+Run the retrieval check:
 
-## How it works
-
-```
-Customer message
-  -> plain yes/no to an open request?  handled by code, no model involved
-  -> otherwise the model + tools       verify, skip, change address, cancel, hand off
-       -> checks in code               identity, ownership, Monday cut-off
-       -> request recorded             "awaiting confirmation", nothing changed
-  -> customer says yes
-       low risk  -> order system makes the change
-       cancel    -> staff approval -> order system makes the change
-Every step is written to the audit log.
+```bash
+./run.sh app.eval_retrieval
 ```
 
-The model understands language. Code decides what is allowed:
+## Design: the model understands, code decides
 
-- The model has no tool that changes an order. It can only submit a request.
+```
+Cancel request
+  -> model reports the reason            too expensive / menu / travelling / other
+  -> code picks one alternative          ask staff for a discount / change menu / skip / none
+       accepted  -> normal confirmation  (a discount waits for staff)
+       declined  -> cancel: customer confirms -> staff approve
+```
+
+- The model has no tool that changes an order or gives a discount. It can only submit a request.
 - The customer ID comes from the verified session, never from the model.
-- Another customer's data is never placed in the prompt. Verification locks after three failures.
-- Confirmations are read by code and only plain answers count. "Yes, but a different week" confirms nothing.
-- If the model claims an action it did not take, the reply is blocked and retried. I added this after seeing it happen in testing.
-- If the model provider is down, the assistant says so and nothing changes.
+- Yes and no are read by code. "Yes, but a different week" confirms nothing.
+- One alternative per chat. Saying "cancel anyway" always works, because making it hard to leave is bad for customers.
+- A waiting discount never blocks a cancellation, and each customer can have only one.
+
+## Models
+
+| Job | Model |
+|---|---|
+| Chat and drafts | gpt-4o on Azure, with Groq models (gpt-oss-120b, qwen3.8-27b, gpt-oss-20b) as backup |
+| Ticket search | text-embedding-3-small on Azure |
+
+## How ticket search works
+
+Each past ticket (subject and message) is turned into a vector. A new ticket is compared with all of them by cosine similarity. The top three that score at least 0.42 go to the model. If none do, there is no draft and a person writes the reply.
+
+I compared it with plain word matching on 26 questions I wrote and labelled: 20 with a matching past ticket and 6 without.
+
+| | Embeddings | Word matching |
+|---|---|---|
+| Right ticket in top 3 | 20/20 | 11/20 |
+| Right ticket first | 17/20 | 4/20 |
+| Correctly found nothing | 6/6 | 2/6 |
+
+This is a small set written by me, and I chose the 0.42 cut-off on the same questions, so real results would be lower. Word matching is only a fallback if the embedding call fails.
+
+With 24 tickets a loop is enough. With many thousands I would use a vector index, for example in MongoDB Atlas.
+
+## How it avoids wrong answers
+
+- Drafts must name the past tickets they used. No source, no draft.
+- A draft is blocked if it contains an amount, percentage, link, refund, discount or free offer that is not in the past replies.
+- "I've told the courier" is marked `[check: has this been done?]`, and a reply with an open `[check]` cannot be sent.
+- Health and allergy messages never get an AI draft.
+- In chat, if the model claims an action it did not take, the reply is blocked and retried.
+
+## How it handles prompt injection
+
+I assume the model can be fooled, so being fooled must not matter much:
+
+- Customer text is passed as data, and the model is told to treat it that way. This helps but is not a guarantee.
+- The drafting model has no tools. The chat model's tools can only submit requests.
+- Checks run in code after the model. The customer's own words don't count as a source, so asking for 50% off doesn't make 50% allowed.
+- Messages that look like instructions are flagged for staff and never added to the examples.
+- A person approves every reply, discount and cancellation.
+
+## What is missing before real use
+
+- Sign-in for staff and stronger customer verification.
+- Real order and ticket systems, and saved data. This demo keeps everything in memory.
+- Personal details removed from past tickets before they are stored or sent to a model.
+- A larger test set from real tickets, and tracking of how often staff edit drafts.
+- A way to expire old examples when a policy changes.
+- A measure of whether the alternatives help: compare with a group that isn't offered one, and look at who is still ordering weeks later.
+- Monitoring, cost limits and rate limits.
+
+## Files
 
 | File | Purpose |
 |---|---|
-| `app/agent.py` | Model loop, tools and reply checks |
-| `app/store.py` | Mock order system, requests, approvals and audit log (in-memory SQLite) |
-| `app/server.py` | Local web server |
-| `static/index.html` | Customer chat and staff view |
-| `tests/test_rules.py` | Safety rule tests |
-
-## Limits
-
-- Groq's free tier allowed 100 requests per model per day on my account. The app waits out short limits and moves to a backup model when a daily quota runs out.
-- The staff view has no sign-in, and email plus postcode is light verification. Both would need to be stronger in a real system.
-- Five help articles fit in the prompt. A larger set would need retrieval.
-- The false claim check matches phrases, so it can miss unusual wording. The order data is still safe because the model cannot change it.
-- Data resets when the page is refreshed or the server restarts.
+| `app/agent.py` | Chat: tools, cancellation flow and reply checks |
+| `app/inbox.py` | Support inbox: drafts, checks, sending and learning |
+| `app/retrieval.py` | Similar ticket search |
+| `app/store.py` | Mock order system, requests, approvals and audit log |
+| `app/llm.py` | Model calls and backup models |
+| `app/server.py`, `static/index.html` | Local web page |
+| `app/eval_retrieval.py` | Retrieval check |
+| `tests/` | Safety rule tests |

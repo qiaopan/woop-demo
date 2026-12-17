@@ -5,6 +5,7 @@ from datetime import date
 from types import SimpleNamespace as NS
 from unittest.mock import patch
 
+from app.llm import LLM
 from app.agent import Agent, Session, claims_action, read_answer
 from app.store import RequestError, Store
 
@@ -30,7 +31,11 @@ def change(kind, order, address=""):
     return (kind, {"order_id": order, "new_address": address} if address else {"order_id": order})
 
 
-class Rules(unittest.TestCase):
+def cancel(order=None, reason="not_given"):
+    return ("cancel_order", {"order_id": order, "reason": reason}) if order else ("cancel_subscription", {"reason": reason})
+
+
+class Base(unittest.TestCase):
     def setUp(self):
         self.store = Store(today=lambda: date(2026, 12, 16))
         self.s = Session("s1")
@@ -38,11 +43,13 @@ class Rules(unittest.TestCase):
     def agent(self, *turns, verified=True):
         if verified:
             self.s.customer = self.store.find_customer("emma@example.com", "1021")
-        return Agent(self.store, FakeLLM(*turns))
+        return Agent(self.store, LLM(FakeLLM(*turns)))
 
     def status(self, oid):
         return self.store.rows("SELECT status FROM orders WHERE id=?", (oid,))[0]["status"]
 
+
+class Rules(Base):
     def test_no_data_before_verification(self):
         a = self.agent(verified=False)
         for name, args in [change("cancel_order", "W1002"), change("skip_week", "W1002")]:
@@ -83,8 +90,9 @@ class Rules(unittest.TestCase):
         self.assertIsNone(self.store.open_request("s1"))
 
     def test_cancel_needs_staff_approval_and_runs_once(self):
-        a = self.agent(change("cancel_order", "W1003"))
+        a = self.agent(cancel("W1003"), cancel("W1003", "insists"))
         a.reply(self.s, "cancel it")
+        a.reply(self.s, "cancel anyway")
         a.reply(self.s, "yes")
         self.assertEqual(self.status("W1003"), "scheduled")
         self.store.review_request(1, True)
@@ -93,14 +101,17 @@ class Rules(unittest.TestCase):
             self.store.review_request(1, True)
 
     def test_rejected_cancel_keeps_order(self):
-        a = self.agent(change("cancel_order", "W1003"))
+        a = self.agent(cancel("W1003"), cancel("W1003", "insists"))
         a.reply(self.s, "cancel it")
+        a.reply(self.s, "cancel anyway")
         a.reply(self.s, "yes")
         self.store.review_request(1, False)
         self.assertEqual(self.status("W1003"), "scheduled")
 
     def test_staff_cannot_approve_unconfirmed_request(self):
-        self.agent(change("cancel_order", "W1003")).reply(self.s, "cancel it")
+        a = self.agent(cancel("W1003"), cancel("W1003", "insists"))
+        a.reply(self.s, "cancel it")
+        a.reply(self.s, "cancel anyway")
         with self.assertRaises(RequestError):
             self.store.review_request(1, True)
 
@@ -152,16 +163,16 @@ class Rules(unittest.TestCase):
             e.status_code, e.response = 429, NS(headers={"retry-after": str(seconds)})
             return e
         a = self.agent(limited(864), limited(3), limited(864), "Hello")
-        with patch("app.agent.time.sleep") as sleep:
+        with patch("app.llm.time.sleep") as sleep:
             self.assertEqual(a.reply(self.s, "hi"), "Hello")
         sleep.assert_called_once_with(3.5)
 
     def test_azure_first_then_groq_backup(self):
         a = self.agent("from groq")
-        a.azure = FakeLLM(RuntimeError("azure down"))
-        a.models.insert(0, "azure/my-deployment")
+        a.llm.azure = FakeLLM(RuntimeError("azure down"))
+        a.llm.models.insert(0, "azure/my-deployment")
         self.assertEqual(a.reply(self.s, "hi"), "from groq")
-        a.azure = FakeLLM("from azure")
+        a.llm.azure = FakeLLM("from azure")
         self.assertEqual(a.reply(self.s, "hi"), "from azure")
 
     def test_false_claim_is_blocked_and_retried(self):

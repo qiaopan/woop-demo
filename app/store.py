@@ -8,12 +8,16 @@ import sqlite3
 import threading
 from datetime import date, datetime, timedelta
 
-NEEDS_APPROVAL = {"cancel_order"}
+NEEDS_APPROVAL = {"cancel_order", "cancel_subscription", "apply_discount"}
+DISCOUNT = 15  # percent, mock policy: one per customer, staff decide
+MENUS = {"Classic Box": 139.0, "Veggie Box": 109.0, "Family Box": 219.0, "Quick Box": 149.0}  # mock menus and prices
 
 SCHEMA = """
-CREATE TABLE customers (id TEXT PRIMARY KEY, name TEXT, email TEXT, postcode TEXT);
+CREATE TABLE customers (id TEXT PRIMARY KEY, name TEXT, email TEXT, postcode TEXT,
+  subscription TEXT DEFAULT 'active');
 CREATE TABLE orders (id TEXT PRIMARY KEY, customer_id TEXT, box TEXT, delivery_date TEXT,
-  window TEXT, address TEXT, status TEXT, tracking TEXT);
+  window TEXT, address TEXT, status TEXT, tracking TEXT,
+  price REAL, discount INTEGER DEFAULT 0);
 CREATE TABLE requests (id INTEGER PRIMARY KEY, customer_id TEXT, order_id TEXT, type TEXT,
   detail TEXT, status TEXT, created_at TEXT, session_id TEXT);
 CREATE TABLE tickets (id INTEGER PRIMARY KEY, customer_id TEXT, reason TEXT, created_at TEXT);
@@ -54,7 +58,7 @@ class Store:
             self.db.executescript(SCHEMA)
             today = self.today()
             sunday = today + timedelta(days=(6 - today.weekday()) or 7)
-            self.db.executemany("INSERT INTO customers VALUES (?,?,?,?)", [
+            self.db.executemany("INSERT INTO customers (id,name,email,postcode) VALUES (?,?,?,?)", [
                 ("C1", "Emma Wilson", "emma@example.com", "1021"),
                 ("C2", "Liam Chen", "liam@example.com", "6011"),
                 ("C3", "Aroha Smith", "aroha@example.com", "8013"),
@@ -74,7 +78,9 @@ class Store:
                  "8am-12pm", aroha, "packed", "Packed and waiting for the courier"),
                 ("W3002", "C3", "Veggie Box, 2 people, 3 nights", weeks[2], "8am-12pm", aroha, "scheduled", ""),
             ]
-            self.db.executemany("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?)", rows)
+            self.db.executemany(
+                "INSERT INTO orders (id,customer_id,box,delivery_date,window,address,status,tracking,price) "
+                "VALUES (?,?,?,?,?,?,?,?,?)", [r + (MENUS[r[2].split(",")[0]],) for r in rows])
             self.db.commit()
             self.log("system", "demo_reset", "Mock data loaded")
 
@@ -103,6 +109,7 @@ class Store:
             "when": {0: "this week", 1: "next week"}.get(weeks, f"in {weeks} weeks"),
             "order_id": o["id"], "box": o["box"], "status": o["status"],
             "delivery": nice_date(o["delivery_date"]), "delivery_date": o["delivery_date"],
+            "price": f"${o['price'] * (100 - o['discount']) / 100:.2f}", "discount_percent": o["discount"],
             "window": o["window"], "address": o["address"], "tracking": o["tracking"],
             "changes_close": nice_date(cutoff.isoformat()) + " at midnight",
             "can_change": o["status"] == "scheduled" and self.today() <= cutoff,
@@ -126,12 +133,29 @@ class Store:
                 f"{order['status'].replace('_', ' ')} and changes closed on {order['changes_close']}.")
         return order
 
+    def subscription(self, customer_id):
+        return self.rows("SELECT subscription FROM customers WHERE id=?", (customer_id,))[0]["subscription"]
+
+    def check(self, customer_id, order_id, kind):
+        """Raise if this change is not allowed. Used before asking, before recording and before confirming."""
+        if kind == "cancel_subscription":
+            if self.subscription(customer_id) != "active":
+                raise AlreadyDone("Your subscription is already cancelled.")
+            return {"order_id": f"SUB-{customer_id}", "delivery": "", "box": ""}
+        order = self._changeable(customer_id, order_id)
+        if kind == "apply_discount" and any(o["discount_percent"] for o in self.orders_for(customer_id)):
+            raise RequestError("This customer has already had a discount.")
+        return order
+
     def submit_request(self, session_id, customer_id, order_id, kind, detail=""):
         """Record what the customer wants. Nothing is changed here."""
         with self.lock:
-            order = self._changeable(customer_id, order_id)
-            if self.rows("SELECT 1 FROM requests WHERE order_id=? AND status='pending_approval'", (order_id,)):
-                raise RequestError(f"Order {order_id} already has a request waiting for our team.")
+            order = self.check(customer_id, order_id, kind)
+            order_id = order["order_id"]
+            # a waiting discount must never stop someone from cancelling
+            if self.rows("SELECT 1 FROM requests WHERE order_id=? AND status='pending_approval' "
+                         "AND (type!='apply_discount' OR type=?)", (order_id, kind)):
+                raise RequestError(f"{order_id} already has a request waiting for our team.")
             self.db.execute("UPDATE requests SET status='superseded' WHERE session_id=? "
                             "AND status='awaiting_confirmation'", (session_id,))
             cur = self.db.execute(
@@ -160,12 +184,16 @@ class Store:
     def confirm_request(self, rid):
         with self.lock:
             req = self.request(rid)
-            self._changeable(req["customer_id"], req["order_id"])  # re-check: time may have passed
+            self.check(req["customer_id"], req["order_id"], req["type"])  # re-check: time may have passed
             new = "pending_approval" if req["type"] in NEEDS_APPROVAL else "completed"
             self._move(rid, "awaiting_confirmation", new)
             self.log("customer", "confirmed", f"#{rid} {req['type']} {req['order_id']}")
             if new == "pending_approval":
-                self.log("system", "sent_for_approval", f"#{rid} is high risk, waiting for staff")
+                self.log("system", "sent_for_approval", f"#{rid} {req['type']}, waiting for staff")
+                if req["type"].startswith("cancel"):  # they chose to cancel, so drop any discount request
+                    self.db.execute("UPDATE requests SET status='superseded' WHERE customer_id=? "
+                                    "AND type='apply_discount' AND status='pending_approval'", (req["customer_id"],))
+                    self.db.commit()
             else:
                 self._execute(req)
             return self.request(rid)
@@ -187,13 +215,22 @@ class Store:
             return self.request(rid)
 
     def _execute(self, req):
-        sql, args = {
-            "skip_week": ("UPDATE orders SET status='skipped' WHERE id=?", (req["order_id"],)),
-            "cancel_order": ("UPDATE orders SET status='cancelled' WHERE id=?", (req["order_id"],)),
-            "change_address": ("UPDATE orders SET address=? WHERE id=?", (req["detail"], req["order_id"])),
-        }[req["type"]]
-        self.db.execute(sql, args)
-        self.log("system", "executed", f"#{req['id']} {req['type']} {req['order_id']}")
+        kind, oid, detail = req["type"], req["order_id"], req["detail"]
+        run = self.db.execute
+        if kind == "skip_week":
+            run("UPDATE orders SET status='skipped' WHERE id=?", (oid,))
+        elif kind == "cancel_order":
+            run("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
+        elif kind == "change_address":
+            run("UPDATE orders SET address=? WHERE id=?", (detail, oid))
+        elif kind == "change_menu":  # "Classic Box, 2 people" -> "Veggie Box, 2 people"
+            run("UPDATE orders SET box=? || substr(box, instr(box, ',')), price=? WHERE id=?", (detail, MENUS[detail], oid))
+        elif kind == "apply_discount":
+            run("UPDATE orders SET discount=? WHERE id=?", (DISCOUNT, oid))
+        elif kind == "cancel_subscription":
+            run("UPDATE customers SET subscription='cancelled' WHERE id=?", (req["customer_id"],))
+            run("UPDATE orders SET status='cancelled' WHERE customer_id=? AND status='scheduled'", (req["customer_id"],))
+        self.log("system", "executed", f"#{req['id']} {kind} {oid}")
 
     def add_ticket(self, customer_id, reason):
         with self.lock:

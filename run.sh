@@ -16,4 +16,5 @@ if [ -f .env.azure ]; then
     export AZURE_OPENAI_API_KEY
   fi
 fi
-exec .venv/bin/python -m app.server
+# ./run.sh starts the demo. ./run.sh app.eval_retrieval runs the retrieval check.
+exec .venv/bin/python -m "${1:-app.server}"

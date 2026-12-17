@@ -1,0 +1,150 @@
+[
+ {
+  "message": "The driver turned up four hours after the window",
+  "expected": [
+   "R01",
+   "R02"
+  ]
+ },
+ {
+  "message": "Tracking says it was dropped off but I can't find it",
+  "expected": [
+   "R03"
+  ]
+ },
+ {
+  "message": "There was no beef in the stir fry pack",
+  "expected": [
+   "R05",
+   "R04"
+  ]
+ },
+ {
+  "message": "You sent me the wrong box",
+  "expected": [
+   "R06"
+  ]
+ },
+ {
+  "message": "My spinach was slimy",
+  "expected": [
+   "R07"
+  ]
+ },
+ {
+  "message": "Prawns were not cold when the parcel came",
+  "expected": [
+   "R08"
+  ]
+ },
+ {
+  "message": "Something spilled all through the box",
+  "expected": [
+   "R09"
+  ]
+ },
+ {
+  "message": "We're overseas for a fortnight in July",
+  "expected": [
+   "R10",
+   "R12"
+  ]
+ },
+ {
+  "message": "I missed the deadline and we won't be home for this one",
+  "expected": [
+   "R11"
+  ]
+ },
+ {
+  "message": "Please end my plan, I don't want it any more",
+  "expected": [
+   "R13",
+   "R14"
+  ]
+ },
+ {
+  "message": "It costs too much for us at the moment",
+  "expected": [
+   "R14"
+  ]
+ },
+ {
+  "message": "My card was billed even though I paused",
+  "expected": [
+   "R15"
+  ]
+ },
+ {
+  "message": "Why do I see the same payment two times",
+  "expected": [
+   "R16"
+  ]
+ },
+ {
+  "message": "The voucher didn't take anything off",
+  "expected": [
+   "R17"
+  ]
+ },
+ {
+  "message": "The fish wasn't cooked after following the steps",
+  "expected": [
+   "R18"
+  ]
+ },
+ {
+  "message": "Where can I see the cooking instructions online",
+  "expected": [
+   "R19"
+  ]
+ },
+ {
+  "message": "Too much chilli for the kids",
+  "expected": [
+   "R20"
+  ]
+ },
+ {
+  "message": "Not enough food for two adults",
+  "expected": [
+   "R21"
+  ]
+ },
+ {
+  "message": "Can I recycle the cool packs",
+  "expected": [
+   "R22"
+  ]
+ },
+ {
+  "message": "New house, need the boxes sent there",
+  "expected": [
+   "R24"
+  ]
+ },
+ {
+  "message": "Do you sell wine to go with the meals",
+  "expected": []
+ },
+ {
+  "message": "Can my company order lunch for 40 staff",
+  "expected": []
+ },
+ {
+  "message": "Are you hiring drivers",
+  "expected": []
+ },
+ {
+  "message": "Can I buy a single box as a gift",
+  "expected": []
+ },
+ {
+  "message": "Do you have a referral programme for friends",
+  "expected": []
+ },
+ {
+  "message": "Can I visit your kitchen with my class",
+  "expected": []
+ }
+]

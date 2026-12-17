@@ -1,0 +1,170 @@
+[
+ {
+  "id": "R01",
+  "category": "late delivery",
+  "subject": "Box arrived very late",
+  "message": "My box was meant to arrive between 2 and 6 but it turned up at 9pm. Dinner was ruined.",
+  "reply": "Sorry your box arrived so late, that's not good enough on a dinner night. I've raised it with our courier team so they can look at your route. If the ice packs were still cold when it arrived, the food is fine to use. If not, please tell me and we'll sort it out."
+ },
+ {
+  "id": "R02",
+  "category": "late delivery",
+  "subject": "No box and no update",
+  "message": "It's 7pm and my delivery hasn't shown up. The tracking hasn't moved since this morning.",
+  "reply": "I'm sorry your box hasn't arrived. I've contacted the courier to find out where it is. If it doesn't reach you tonight, please don't use the fresh items tomorrow, and we'll arrange a credit for the box."
+ },
+ {
+  "id": "R03",
+  "category": "late delivery",
+  "subject": "Delivered to the wrong house",
+  "message": "The app says delivered but there is nothing at my door. I think the driver went to the wrong address.",
+  "reply": "Sorry about that. I've asked the courier for the delivery photo and location. Could you please check with your neighbours and confirm your full address? If we can't find the box today, we'll arrange a credit."
+ },
+ {
+  "id": "R04",
+  "category": "missing item",
+  "subject": "Missing sauce sachet",
+  "message": "The sesame dressing was missing from one of my meals this week.",
+  "reply": "Sorry the dressing was missing. I've let our packing team know. Please reply with the meal name and the code on your box label, and we'll credit the missing item to your account."
+ },
+ {
+  "id": "R05",
+  "category": "missing item",
+  "subject": "No protein in my box",
+  "message": "I opened the box tonight and the chicken for one recipe isn't there.",
+  "reply": "I'm really sorry, that makes it hard to cook dinner. Please send the recipe name and the code on your box label. We'll credit that meal to your account and let our packing team know."
+ },
+ {
+  "id": "R06",
+  "category": "missing item",
+  "subject": "Received someone else's meals",
+  "message": "I ordered the veggie box but got two meat meals.",
+  "reply": "Sorry we got your box wrong. Please send a photo of the box label so we can see what happened in packing. We'll credit the meals you can't use."
+ },
+ {
+  "id": "R07",
+  "category": "quality",
+  "subject": "Salad leaves were wilted",
+  "message": "The salad bag was brown and soggy when I opened it on day two.",
+  "reply": "Sorry the salad wasn't fresh. Please send a photo if you have one. We'll credit that item, and I've passed this to our produce team. Keeping leaves at the front of the fridge, away from the back wall, helps them last."
+ },
+ {
+  "id": "R08",
+  "category": "quality",
+  "subject": "Ice packs melted",
+  "message": "The box was warm and the ice packs had completely melted. Is the fish safe?",
+  "reply": "Please don't eat the fish or any other chilled items that arrived warm. We'll credit the box. Could you tell me what time it arrived and how long it was outside, so we can check it with the courier?"
+ },
+ {
+  "id": "R09",
+  "category": "quality",
+  "subject": "Leaking container",
+  "message": "A sauce pouch had burst and leaked over everything.",
+  "reply": "Sorry about the mess. Please throw away anything that was open or soaked. If you can send a photo, we'll credit the items affected and pass it to our packing team."
+ },
+ {
+  "id": "R10",
+  "category": "skip or pause",
+  "subject": "How to skip two weeks",
+  "message": "We're going to Fiji for two weeks. How do I stop the boxes while we're away?",
+  "reply": "Have a great trip. You can skip each week from your account, as long as you do it by the end of Monday (before midnight) in the week of that delivery. If you'd like, reply with your dates and we can check that both weeks are skipped."
+ },
+ {
+  "id": "R11",
+  "category": "skip or pause",
+  "subject": "Forgot to skip this week",
+  "message": "I forgot to skip and now a box is coming while I'm away.",
+  "reply": "Changes close at the end of Monday in the delivery week, so this box has already been packed. Could a friend or neighbour take it? If so, send us their address and we'll ask the courier whether it can still be redirected."
+ },
+ {
+  "id": "R12",
+  "category": "skip or pause",
+  "subject": "Pause for a month",
+  "message": "Can I pause my subscription for a month while we renovate the kitchen?",
+  "reply": "Yes, you can pause for a month from your account. Your subscription starts again by itself afterwards, and we'll email you before the first box."
+ },
+ {
+  "id": "R13",
+  "category": "cancel",
+  "subject": "Cancel my subscription",
+  "message": "I'd like to stop my subscription please. The kids have left home and we don't need it.",
+  "reply": "Thanks for being with us. There's no contract and no minimum, so you can cancel any time. To avoid the next box, please do it by the end of Monday in that delivery week. A smaller box for two people is also an option if that would suit you better."
+ },
+ {
+  "id": "R14",
+  "category": "cancel",
+  "subject": "Too expensive now",
+  "message": "Money is tight and I can't keep paying for this every week.",
+  "reply": "I completely understand. You can skip weeks whenever you need to, so you only pay for the boxes you want, and some customers order every second week. If you'd still like to cancel, reply to this email and we'll do it for you."
+ },
+ {
+  "id": "R15",
+  "category": "billing",
+  "subject": "Charged for a skipped week",
+  "message": "I skipped last week but I was still charged.",
+  "reply": "Sorry for the worry. I'm checking the time your skip was saved against the Monday cut-off. If it was saved in time, we'll refund the charge. Could you send the date and amount shown on your bank statement?"
+ },
+ {
+  "id": "R16",
+  "category": "billing",
+  "subject": "Charged twice",
+  "message": "There are two payments for the same box on my card.",
+  "reply": "Sorry about that. One of them may be a pending hold that drops off in a few days. Please send me the date and the last four digits of the card only, and our accounts team will check it."
+ },
+ {
+  "id": "R17",
+  "category": "billing",
+  "subject": "Promo code did not work",
+  "message": "I entered a promo code at checkout but the full price was charged.",
+  "reply": "Sorry the code didn't apply. Please send me the code and where you got it. Our team will check whether it was valid for your order and get back to you."
+ },
+ {
+  "id": "R18",
+  "category": "recipe",
+  "subject": "Cooking time seems wrong",
+  "message": "The card said 8 minutes for the salmon but it was raw in the middle.",
+  "reply": "Thanks for telling us. Thicker pieces can need a few more minutes, so cook until the fish flakes easily. I've passed your note to our chefs so they can check the timing on that card."
+ },
+ {
+  "id": "R19",
+  "category": "recipe",
+  "subject": "Lost my recipe card",
+  "message": "I threw out the recipe card by accident. How do I cook the lamb meal?",
+  "reply": "No problem. Your recipes are in your account under this week's menu. If you can't find the meal, tell me its name and I'll send the steps."
+ },
+ {
+  "id": "R20",
+  "category": "recipe",
+  "subject": "Meals are too spicy",
+  "message": "The last few meals were too spicy for my children.",
+  "reply": "Thanks for the feedback, I've passed it to our menu team. Chilli and spicy sauces usually come separately, so you can leave them out or serve them on the side. You can also swap meals before the Monday cut-off."
+ },
+ {
+  "id": "R21",
+  "category": "recipe",
+  "subject": "Portions too small",
+  "message": "The portions were tiny this week, we were still hungry.",
+  "reply": "Sorry you were still hungry. I've shared this with our menu team. Could you tell me which meal it was? If it happens often, a larger box may suit you better."
+ },
+ {
+  "id": "R22",
+  "category": "packaging",
+  "subject": "Returning boxes",
+  "message": "What do I do with all these boxes and ice packs?",
+  "reply": "With our Back to Base programme, rinse, clean and dry the packaging and put it back in the box. Hand it to the driver at your next delivery and it goes to our recycling partners."
+ },
+ {
+  "id": "R23",
+  "category": "packaging",
+  "subject": "Driver would not take packaging",
+  "message": "I left the old box out but the driver didn't pick it up.",
+  "reply": "Sorry it was left behind. Please keep it somewhere dry and put it out again with your next delivery. I've let the courier team know, so the driver should look for it."
+ },
+ {
+  "id": "R24",
+  "category": "account",
+  "subject": "Change delivery address",
+  "message": "We're moving house next month. How do I change my address?",
+  "reply": "Congratulations on the move. You can change your address in your account before the Monday cut-off for your first box at the new place. If you send us the moving date, we can check that the new area is on our delivery map."
+ }
+]
