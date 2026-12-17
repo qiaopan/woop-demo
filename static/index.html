@@ -28,7 +28,7 @@ blockquote{margin:0 0 12px;padding:10px 14px;background:var(--bg);border-radius:
 .used{border-color:var(--brand)}.tag{font-size:12px;font-weight:600;color:var(--brand)}.err{color:#a3261b;font-size:13px;margin:8px 0 0}
 @media(max-width:800px){body{height:auto}main{grid-template-columns:minmax(0,1fr);padding:12px}#chat{height:75vh}header{flex-wrap:wrap}}
 </style></head><body>
-<header><h1>Woop Demo</h1><nav role="tablist"><button role="tab" id="tabchat" aria-selected="true">Customer chat</button><button role="tab" id="tabinbox" aria-selected="false">Support inbox</button></nav><a href="/report" target="_blank">Weekly report</a><p>Prototype with mock data. Not affiliated with Woop. <span id="model"></span></p><button id="new">New chat</button><button id="reset">Reset data</button></header>
+<header><h1>Woop Demo</h1><nav role="tablist"><button role="tab" id="tabchat" aria-selected="true">Customer chat</button><button role="tab" id="tabinbox" aria-selected="false">Support inbox</button></nav><a href="/report" target="_blank">Weekly report</a><p>Prototype with mock data. Not affiliated with Woop. Please don't enter real personal details. <span id="model"></span></p><button id="new">New chat</button><button id="reset">Reset data</button></header>
 <main id="chatview">
 <section id="chat" aria-label="Customer chat"><div id="who">Customer: not verified</div><div id="log" aria-live="polite"></div><div id="chips"></div>
 <form id="f"><input id="t" aria-label="Message" placeholder="Type a message" autocomplete="off" maxlength="1000"><button class="go" id="send">Send</button></form></section>
@@ -38,14 +38,14 @@ blockquote{margin:0 0 12px;padding:10px 14px;background:var(--bg);border-radius:
 <section id="list" aria-label="New tickets"></section><section id="ticket" aria-label="Ticket"></section>
 </main>
 <script>
-const $=id=>document.getElementById(id);let sid=crypto.randomUUID(),busy=false;
+const $=id=>document.getElementById(id);const demo=crypto.randomUUID();let sid=crypto.randomUUID(),busy=false;
 const CHIPS=[["1. Track order","Hi, where is my order today? My email is emma@example.com and my postcode is 1021."],["2. Cancel subscription","I'd like to cancel my subscription."],["Skip a week","I'm away next week, can you skip that delivery?"],["Cancel one order","Please cancel my last scheduled order."],["Unknown question","Does the satay sauce contain peanuts?"]];
 const STAGE={reason:[["Too expensive","It's too expensive."],["Don't like the menu","I'm not keen on the menu."],["Going away","I'm going away on holiday."],["Cancel anyway","Cancel anyway."]],menu:[["Veggie Box","Veggie Box please."],["Quick Box","Quick Box please."],["Cancel anyway","Cancel anyway."]]};
 const ASK={cancel_order:r=>"Cancel order "+r.order_id,cancel_subscription:r=>"Cancel subscription",apply_discount:r=>"15% off order "+r.order_id};
 let state={tickets:[]},open=null,working=false;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function say(cls,text){const m=el("div","m "+cls,text);$("log").append(m);$("log").scrollTop=1e9;return m}
-async function api(path,body={}){const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session:sid,...body})});if(!r.ok)throw Error(r.status);return r.json()}
+async function api(path,body={}){const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({demo,session:sid,...body})});if(!r.ok)throw Error(r.status);return r.json()}
 function draw(s){
  state=s;drawInbox();
  $("model").textContent="Model: "+s.model+".";$("who").textContent="Customer: "+(s.customer?s.customer+" (verified), subscription "+s.subscription:"not verified");
@@ -74,12 +74,12 @@ function drawInbox(){
   t.similar.forEach(p=>{const u=t.used.includes(p.id),r=el("div","row"+(u?" used":"")),h=el("div","top");h.append(el("span","",`${p.id}, ${p.subject}`),el("span",u?"tag":"dim",(u?"used in draft, ":"")+"similarity "+p.score.toFixed(2)));r.append(h,el("div","dim",p.message),el("div","","Reply: "+p.reply));parts.push(r)})}
  box.replaceChildren(...parts)}
 async function act(path,body){if(working)return;working=true;if(path==="draft")drawInbox();let s;try{s=await api(path,body)}catch{s=null}working=false;
- if(s&&!s.error)return draw(s);if(path==="draft")drawInbox();const e=$("senderr");if(e)e.textContent=s?s.error:"Could not reach the demo server."}
+ if(s&&!s.error)return draw(s);if(path==="draft")drawInbox();let e=$("senderr");if(!e){e=el("p","err");$("ticket").append(e)}if(e)e.textContent=s?s.error:"Could not reach the demo server."}
 function tab(inbox){$("chatview").hidden=inbox;$("inbox").hidden=!inbox;$("tabchat").setAttribute("aria-selected",!inbox);$("tabinbox").setAttribute("aria-selected",inbox)}
 $("tabchat").onclick=()=>tab(false);$("tabinbox").onclick=()=>tab(true);
 async function fresh(){if(busy)return;sid=crypto.randomUUID();$("log").replaceChildren();say("bot","Kia ora! I can help with your orders, deliveries and general questions. What do you need?");draw(await api("state"))}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;const t=$("t").value;$("t").value="";send(t)};
 $("new").onclick=fresh;$("reset").onclick=async()=>{if(busy)return;await api("reset");open=null;fresh()};
-// Every page load starts from clean mock data, so an earlier run never leaks into a demo.
+// Every page load gets its own clean copy of the mock data, so visitors never affect each other.
 api("reset").then(fresh);
 </script></body></html>

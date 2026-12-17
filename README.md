@@ -119,6 +119,13 @@ I assume the model can be fooled, so being fooled must not matter much:
 - Messages that look like instructions are flagged for staff and never added to the examples.
 - A person approves every reply, discount and cancellation.
 
+## Host it
+
+Every page load gets its own copy of the mock data, so several people can use one link. To build the image, first create the report with `./run.sh app.feedback`, then run `docker build -t woop-demo .`. The container listens on port 8080. Pass the keys from `.env.example` as environment variables, and set these to limit cost:
+
+- `DAILY_AI_REQUESTS`: cap for everyone together
+- `DAILY_AI_REQUESTS_PER_VISITOR`: cap for each network address
+
 ## What is missing before real use
 
 - Sign-in for staff and stronger customer verification.
@@ -128,7 +135,7 @@ I assume the model can be fooled, so being fooled must not matter much:
 - A way to expire old examples when a policy changes.
 - Feedback labels written by the support team. The demo scored 20/20, but the text and labels were written together, so that only shows the check works.
 - A measure of whether the alternatives help: compare with a group that isn't offered one, and look at who is still ordering weeks later.
-- Monitoring, cost limits and rate limits.
+- Monitoring and per-user rate limits. The demo only has a simple daily cap on AI requests.
 
 ## Files
 

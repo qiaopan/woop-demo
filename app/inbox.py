@@ -43,10 +43,10 @@ def mark_claims(draft):
 
 
 class Inbox:
-    def __init__(self, store, llm):
+    def __init__(self, store, llm, base=None):
         self.store, self.llm = store, llm
         self.past = json.loads((DATA / "resolved_tickets.json").read_text())
-        self.base = TicketSearch(list(self.past), llm.embed)  # embedded once, reused after every reset
+        self.base = base or TicketSearch(list(self.past), llm.embed)  # embedded once, reused by every visitor and reset
         self.reset()
 
     def reset(self):
