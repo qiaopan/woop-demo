@@ -24,6 +24,10 @@ A small customer service assistant for a meal kit company, with a person in char
 4. A person edits, approves and sends it.
 5. The approved reply becomes an example for the next similar ticket.
 
+**Weekly feedback report**
+
+Labels 60 mock call notes and recipe reviews, then shows the top five problems, the recipes involved and real quotes from the text. The model only labels each item; counting and ranking are plain code. Open it from **Weekly report** in the header.
+
 ## Run it
 
 You need Python 3.10 or later and either a free [Groq API key](https://console.groq.com/keys) or an Azure OpenAI deployment. If both are set, Azure is used first and Groq is the backup.
@@ -44,6 +48,12 @@ Run the tests, which make no API calls:
 
 ```bash
 .venv/bin/python -m unittest
+```
+
+Create the weekly report, which also prints its accuracy on 20 labelled items:
+
+```bash
+./run.sh app.feedback
 ```
 
 Run the retrieval check:
@@ -116,6 +126,7 @@ I assume the model can be fooled, so being fooled must not matter much:
 - Personal details removed from past tickets before they are stored or sent to a model.
 - A larger test set from real tickets, and tracking of how often staff edit drafts.
 - A way to expire old examples when a policy changes.
+- Feedback labels written by the support team. The demo scored 20/20, but the text and labels were written together, so that only shows the check works.
 - A measure of whether the alternatives help: compare with a group that isn't offered one, and look at who is still ordering weeks later.
 - Monitoring, cost limits and rate limits.
 
@@ -125,6 +136,7 @@ I assume the model can be fooled, so being fooled must not matter much:
 |---|---|
 | `app/agent.py` | Chat: tools, cancellation flow and reply checks |
 | `app/inbox.py` | Support inbox: drafts, checks, sending and learning |
+| `app/feedback.py` | Weekly feedback report |
 | `app/retrieval.py` | Similar ticket search |
 | `app/store.py` | Mock order system, requests, approvals and audit log |
 | `app/llm.py` | Model calls and backup models |

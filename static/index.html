@@ -5,7 +5,7 @@
 :root{--ink:#20302a;--mute:#5f6f68;--line:#dde4df;--bg:#f3f6f3;--brand:#1f6b4c;--soft:#e4f0e9;--warn:#8a4b08;--warnbg:#fdf1df}
 *{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 header{display:flex;gap:14px;align-items:center;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line)}
-h1{font-size:18px;margin:0}header p{margin:0;color:var(--mute);font-size:13px;flex:1}
+h1{font-size:18px;margin:0}header a{color:var(--brand);font-size:13px;font-weight:600;white-space:nowrap}header p{margin:0;color:var(--mute);font-size:13px;flex:1}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;padding:18px 22px}
 section{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:0}
 #chat{display:flex;flex-direction:column}#who{padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
@@ -28,7 +28,7 @@ blockquote{margin:0 0 12px;padding:10px 14px;background:var(--bg);border-radius:
 .used{border-color:var(--brand)}.tag{font-size:12px;font-weight:600;color:var(--brand)}.err{color:#a3261b;font-size:13px;margin:8px 0 0}
 @media(max-width:800px){body{height:auto}main{grid-template-columns:minmax(0,1fr);padding:12px}#chat{height:75vh}header{flex-wrap:wrap}}
 </style></head><body>
-<header><h1>Woop Demo</h1><nav role="tablist"><button role="tab" id="tabchat" aria-selected="true">Customer chat</button><button role="tab" id="tabinbox" aria-selected="false">Support inbox</button></nav><p>Prototype with mock data. Not affiliated with Woop. <span id="model"></span></p><button id="new">New chat</button><button id="reset">Reset data</button></header>
+<header><h1>Woop Demo</h1><nav role="tablist"><button role="tab" id="tabchat" aria-selected="true">Customer chat</button><button role="tab" id="tabinbox" aria-selected="false">Support inbox</button></nav><a href="/report" target="_blank">Weekly report</a><p>Prototype with mock data. Not affiliated with Woop. <span id="model"></span></p><button id="new">New chat</button><button id="reset">Reset data</button></header>
 <main id="chatview">
 <section id="chat" aria-label="Customer chat"><div id="who">Customer: not verified</div><div id="log" aria-live="polite"></div><div id="chips"></div>
 <form id="f"><input id="t" aria-label="Message" placeholder="Type a message" autocomplete="off" maxlength="1000"><button class="go" id="send">Send</button></form></section>

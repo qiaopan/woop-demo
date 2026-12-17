@@ -50,6 +50,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             return self.send((ROOT / "static" / "index.html").read_bytes(), "text/html; charset=utf-8")
+        report = ROOT / "reports" / "weekly-feedback.html"
+        if self.path == "/report" and report.exists():
+            return self.send(report.read_bytes(), "text/html; charset=utf-8")
         self.send({"error": "not found"}, code=404)
 
     def do_POST(self):
